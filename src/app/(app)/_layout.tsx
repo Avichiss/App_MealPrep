@@ -6,6 +6,8 @@ export default function AppLayout() {
       <Stack.Screen name="index" options={{ title: "Meal Prep HQ" }} />
       <Stack.Screen name="about" options={{ title: "About" }} />
       <Stack.Screen name="recipe/[id]" options={{ title: "Detail Resep" }} />
+      <Stack.Screen name="camera" options={{ title: "Foto Makanan" }} />
+      <Stack.Screen name="calendar" options={{ title: "Jadwal Meal Prep" }} />
     </Stack>
   );
 }
