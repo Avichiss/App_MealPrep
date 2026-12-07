@@ -396,6 +396,23 @@ export default function Index() {
       >
         <Text style={styles.aboutButtonText}>Tentang Aplikasi</Text>
       </Pressable>
+
+      <View style={styles.featureButtons}>
+        <Pressable
+          style={styles.featureButton}
+          onPress={() => router.push("/(app)/camera")}
+        >
+          <Text style={styles.featureButtonTitle}>Foto makanan</Text>
+          <Text style={styles.featureButtonSubtitle}>Buka kamera</Text>
+        </Pressable>
+        <Pressable
+          style={styles.featureButton}
+          onPress={() => router.push("/(app)/calendar")}
+        >
+          <Text style={styles.featureButtonTitle}>Jadwal Meal Prep</Text>
+          <Text style={styles.featureButtonSubtitle}>Tambah ke kalender</Text>
+        </Pressable>
+      </View>
     </ScrollView>
   );
 }
@@ -529,6 +546,26 @@ const styles = StyleSheet.create({
   aboutButtonText: {
     color: "#704214",
     fontWeight: "bold",
+  },
+  featureButtons: {
+    gap: 10,
+    marginBottom: 24,
+  },
+  featureButton: {
+    backgroundColor: "#f3e6d0",
+    borderRadius: 10,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#eadcc5",
+  },
+  featureButtonTitle: {
+    color: "#704214",
+    fontSize: 16,
+    fontWeight: "bold",
+  },
+  featureButtonSubtitle: {
+    color: "#75634f",
+    marginTop: 4,
   },
   signOutButton: {
     backgroundColor: "#e8d6b8",
