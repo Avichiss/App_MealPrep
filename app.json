@@ -33,7 +33,21 @@
           "imageWidth": 76
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan Meal Prep menggunakan kamera untuk memotret makanan.",
+          "microphonePermission": "Izin mikrofon tidak digunakan oleh Meal Prep.",
+          "recordAudioAndroid": false
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Izinkan Meal Prep menambahkan jadwal ke kalender perangkat."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
