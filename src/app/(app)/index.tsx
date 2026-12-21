@@ -412,8 +412,23 @@ export default function Index() {
           <Text style={styles.featureButtonTitle}>Jadwal Meal Prep</Text>
           <Text style={styles.featureButtonSubtitle}>Tambah ke kalender</Text>
         </Pressable>
+        <Pressable
+          style={styles.featureButton}
+          onPress={() => router.push("/(app)/local" as any)}
+        >
+          <Text style={styles.featureButtonTitle}>Notifikasi Lokal</Text>
+          <Text style={styles.featureButtonSubtitle}>Instan, terjadwal, dan batal</Text>
+        </Pressable>
+        <Pressable
+          style={styles.featureButton}
+          onPress={() => router.push("/(app)/push" as any)}
+        >
+          <Text style={styles.featureButtonTitle}>Remote Push</Text>
+          <Text style={styles.featureButtonSubtitle}>Daftar dan salin token</Text>
+        </Pressable>
       </View>
     </ScrollView>
+        
   );
 }
 

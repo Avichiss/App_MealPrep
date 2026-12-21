@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "818050857366",
+    "project_id": "rockmodul-2cf38",
+    "storage_bucket": "rockmodul-2cf38.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:818050857366:android:1ce9c59380ad08626405b7",
+        "android_client_info": {
+          "package_name": "com.tipul.og"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBBxoLyKGve060TTJObcETZNV-4OhqtdA8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

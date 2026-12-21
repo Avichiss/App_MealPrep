@@ -2,6 +2,7 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import { useEffect } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
+import { subscribeToNotificationRouting } from "@/lib/notificationService";
 
 function RootLayoutNav() {
   const { session, isLoading } = useAuth();
@@ -19,6 +20,25 @@ function RootLayoutNav() {
       router.replace("/(app)");
     }
   }, [session, segments, isLoading, router]);
+
+  useEffect(() => {
+    let disposed = false;
+    let unsubscribe: (() => void) | undefined;
+
+    subscribeToNotificationRouting(router)
+      .then((cleanup) => {
+        if (disposed) cleanup();
+        else unsubscribe = cleanup;
+      })
+      .catch((error) => {
+        console.warn("Notification routing tidak tersedia:", error);
+      });
+
+    return () => {
+      disposed = true;
+      unsubscribe?.();
+    };
+  }, [router]);
 
   if (isLoading) {
     return (
