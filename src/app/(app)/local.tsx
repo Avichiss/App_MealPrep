@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { mealPrepTheme } from "@/constants/mealPrepTheme";
 import {
   clearAllReminders,
   completeMissionAndCancelAlert,
@@ -97,25 +98,25 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     padding: 20,
-    backgroundColor: "#fffaf0",
+    backgroundColor: mealPrepTheme.background,
   },
   title: {
-    color: "#704214",
+    color: mealPrepTheme.primaryDark,
     fontSize: 26,
     fontWeight: "bold",
   },
   status: {
-    color: "#75634f",
+    color: mealPrepTheme.muted,
     marginTop: 8,
     marginBottom: 20,
   },
   button: {
-    backgroundColor: "#8b5e34",
+    backgroundColor: mealPrepTheme.primary,
     padding: 14,
     borderRadius: 10,
     alignItems: "center",
     marginBottom: 10,
   },
-  danger: { backgroundColor: "#a13a32" },
-  buttonText: { color: "#fff", fontWeight: "bold" },
+  danger: { backgroundColor: mealPrepTheme.danger },
+  buttonText: { color: mealPrepTheme.surface, fontWeight: "bold" },
 });

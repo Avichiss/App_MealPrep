@@ -3,13 +3,16 @@ import {
   ActivityIndicator,
   Alert,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { supabase } from "@/lib/supabase";
+import { mealPrepTheme } from "@/constants/mealPrepTheme";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -95,130 +98,281 @@ export default function LoginScreen() {
   };
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>Meal Prep HQ</Text>
-      <Text style={styles.subtitle}>
-        {isRegistering
-          ? "Daftarkan akun untuk menyimpan resep cloud kamu."
-          : "Masuk untuk mengakses resep dan meal plan pribadimu."}
-      </Text>
-
-      {isRegistering && (
-        <>
-          <Text style={styles.label}>Callsign / Nama Tampilan</Text>
-          <TextInput
-            style={styles.input}
-            placeholder="Contoh: ChefNusantara"
-            value={callsign}
-            onChangeText={setCallsign}
-            autoCapitalize="words"
-          />
-        </>
-      )}
-
-      <Text style={styles.label}>Email</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="nama@email.com"
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-        autoCorrect={false}
-      />
-
-      <Text style={styles.label}>Kata Sandi</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Minimal 6 karakter"
-        value={password}
-        onChangeText={setPassword}
-        secureTextEntry
-        autoCapitalize="none"
-      />
-
-      <Pressable
-        style={[styles.primaryButton, loading && styles.buttonDisabled]}
-        onPress={handleAuth}
-        disabled={loading}
-      >
-        {loading ? (
-          <ActivityIndicator color="#ffffff" />
-        ) : (
-          <Text style={styles.primaryButtonText}>
-            {isRegistering ? "Daftar sebagai Hero" : "Authenticate & Enter HQ"}
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.brandRow}>
+        <View style={styles.brandMark}>
+          <Ionicons name="restaurant" size={25} color={mealPrepTheme.surface} />
+        </View>
+        <View>
+          <Text style={styles.brandName}>mealprepHQ</Text>
+          <Text style={styles.brandTagline}>
+            Rencanakan menu, siapkan bekal.
           </Text>
-        )}
-      </Pressable>
+        </View>
+      </View>
 
-      <Pressable
-        style={styles.linkButton}
-        onPress={() => setIsRegistering((current) => !current)}
-        disabled={loading}
-      >
-        <Text style={styles.linkButtonText}>
-          {isRegistering
-            ? "Sudah punya akun? Masuk di sini"
-            : "Butuh kredensial? Daftar di sini"}
+      <View style={styles.card}>
+        <Text style={styles.eyebrow}>
+          {isRegistering ? "MULAI PERJALANAN SEHAT" : "SELAMAT DATANG KEMBALI"}
         </Text>
-      </Pressable>
-    </View>
+        <Text style={styles.title}>
+          {isRegistering ? "Buat akun mealprepHQ" : "Masuk ke akunmu"}
+        </Text>
+        <Text style={styles.subtitle}>
+          {isRegistering
+            ? "Simpan resep dan rencana makanmu dalam satu tempat."
+            : "Lanjutkan mengatur resep dan meal plan pribadimu."}
+        </Text>
+
+        {isRegistering && (
+          <View style={styles.field}>
+            <Text style={styles.label}>Nama tampilan</Text>
+            <View style={styles.inputWrap}>
+              <Ionicons
+                name="person-outline"
+                size={19}
+                color={mealPrepTheme.muted}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="Contoh: ChefNusantara"
+                placeholderTextColor={mealPrepTheme.muted}
+                value={callsign}
+                onChangeText={setCallsign}
+                autoCapitalize="words"
+                autoCorrect={false}
+                accessibilityLabel="Nama tampilan"
+              />
+            </View>
+          </View>
+        )}
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Email</Text>
+          <View style={styles.inputWrap}>
+            <Ionicons
+              name="mail-outline"
+              size={19}
+              color={mealPrepTheme.muted}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="nama@email.com"
+              placeholderTextColor={mealPrepTheme.muted}
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoCorrect={false}
+              accessibilityLabel="Email"
+            />
+          </View>
+        </View>
+
+        <View style={styles.field}>
+          <Text style={styles.label}>Kata sandi</Text>
+          <View style={styles.inputWrap}>
+            <Ionicons
+              name="lock-closed-outline"
+              size={19}
+              color={mealPrepTheme.muted}
+            />
+            <TextInput
+              style={styles.input}
+              placeholder="Minimal 6 karakter"
+              placeholderTextColor={mealPrepTheme.muted}
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry
+              autoCapitalize="none"
+              accessibilityLabel="Kata sandi"
+            />
+          </View>
+        </View>
+
+        <Pressable
+          accessibilityRole="button"
+          style={[styles.primaryButton, loading && styles.buttonDisabled]}
+          onPress={handleAuth}
+          disabled={loading}
+        >
+          {loading ? (
+            <ActivityIndicator color={mealPrepTheme.surface} />
+          ) : (
+            <>
+              <Text style={styles.primaryButtonText}>
+                {isRegistering ? "Buat akun" : "Masuk"}
+              </Text>
+              <Ionicons
+                name="arrow-forward"
+                size={18}
+                color={mealPrepTheme.surface}
+              />
+            </>
+          )}
+        </Pressable>
+
+        <View style={styles.switchRow}>
+          <Text style={styles.switchPrompt}>
+            {isRegistering ? "Sudah punya akun?" : "Belum punya akun?"}
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setIsRegistering((current) => !current)}
+            disabled={loading}
+          >
+            <Text style={styles.linkButtonText}>
+              {isRegistering ? "Masuk" : "Daftar"}
+            </Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.footer}>
+        <Ionicons
+          name="heart-outline"
+          size={15}
+          color={mealPrepTheme.primary}
+        />
+        <Text style={styles.footerText}>Rencanakan menu, makan lebih baik.</Text>
+      </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-    padding: 24,
+    flexGrow: 1,
     justifyContent: "center",
-    backgroundColor: "#fffaf0",
+    paddingHorizontal: 22,
+    paddingVertical: 28,
+    backgroundColor: mealPrepTheme.background,
+  },
+  brandRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+    marginBottom: 24,
+  },
+  brandMark: {
+    width: 48,
+    height: 48,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: mealPrepTheme.primary,
+  },
+  brandName: {
+    color: mealPrepTheme.primaryDark,
+    fontSize: 20,
+    fontWeight: "800",
+  },
+  brandTagline: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+    marginTop: 2,
+  },
+  card: {
+    borderRadius: 22,
+    backgroundColor: mealPrepTheme.surface,
+    padding: 21,
+    shadowColor: mealPrepTheme.primaryDark,
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 0.07,
+    shadowRadius: 14,
+    elevation: 3,
+  },
+  eyebrow: {
+    color: mealPrepTheme.primary,
+    fontSize: 10,
+    fontWeight: "800",
+    letterSpacing: 0.8,
+    marginBottom: 8,
   },
   title: {
-    fontSize: 30,
-    fontWeight: "bold",
-    color: "#704214",
-    marginBottom: 8,
+    color: mealPrepTheme.text,
+    fontSize: 25,
+    fontWeight: "800",
   },
   subtitle: {
-    fontSize: 15,
-    color: "#75634f",
-    marginBottom: 24,
-    lineHeight: 22,
+    color: mealPrepTheme.muted,
+    fontSize: 13,
+    lineHeight: 20,
+    marginTop: 7,
+    marginBottom: 22,
   },
   label: {
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 8,
-    color: "#704214",
+    color: mealPrepTheme.text,
+    fontSize: 12,
+    fontWeight: "700",
+    marginBottom: 7,
+  },
+  field: {
+    marginBottom: 15,
+  },
+  inputWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    borderRadius: 13,
+    backgroundColor: mealPrepTheme.background,
+    paddingHorizontal: 12,
   },
   input: {
-    backgroundColor: "#ffffff",
-    borderWidth: 1,
-    borderColor: "#cbbba0",
-    borderRadius: 10,
-    padding: 13,
-    marginBottom: 16,
+    flex: 1,
+    minHeight: 48,
+    color: mealPrepTheme.text,
+    fontSize: 14,
   },
   primaryButton: {
-    backgroundColor: "#8b5e34",
-    padding: 14,
-    borderRadius: 10,
+    flexDirection: "row",
     alignItems: "center",
-    marginTop: 4,
+    justifyContent: "center",
+    gap: 8,
+    borderRadius: 13,
+    backgroundColor: mealPrepTheme.primary,
+    marginTop: 5,
+    padding: 15,
   },
   buttonDisabled: {
     opacity: 0.7,
   },
   primaryButtonText: {
-    color: "#ffffff",
-    fontWeight: "bold",
+    color: mealPrepTheme.surface,
+    fontSize: 14,
+    fontWeight: "800",
   },
-  linkButton: {
-    marginTop: 16,
+  switchRow: {
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 5,
+    marginTop: 19,
   },
   linkButtonText: {
-    color: "#704214",
-    fontWeight: "600",
+    color: mealPrepTheme.primary,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  switchPrompt: {
+    color: mealPrepTheme.muted,
+    fontSize: 13,
+  },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 6,
+    marginTop: 20,
+  },
+  footerText: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
   },
 });

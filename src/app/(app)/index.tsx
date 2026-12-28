@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -10,11 +11,13 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { useRouter } from "expo-router";
-import { addRecipe, getRecipes, type Recipe } from "@/data/recipes";
+import { useFocusEffect, useRouter } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { addRecipe, getRecipes, loadRecipes, type Recipe } from "@/data/recipes";
 import { getApiRecipes } from "@/data/mealApi";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
+import { mealPrepTheme } from "@/constants/mealPrepTheme";
 
 type CloudRecipe = {
   id: string;
@@ -35,6 +38,8 @@ export default function Index() {
   const [rahasia, setNama] = useState("");
   const [recipes, setRecipes] = useState<Recipe[]>(getRecipes());
   const [showRecipes, setShowRecipes] = useState(true);
+  const [showLocalForm, setShowLocalForm] = useState(false);
+  const [showCloudManager, setShowCloudManager] = useState(false);
   const [apiRecipes, setApiRecipes] = useState<Recipe[]>([]);
   const [loadingApi, setLoadingApi] = useState(true);
   const [apiError, setApiError] = useState("");
@@ -54,6 +59,12 @@ export default function Index() {
     "Chef";
 
   const cloudTotalPages = Math.max(1, Math.ceil(cloudTotalCount / PAGE_SIZE));
+
+  useFocusEffect(
+    useCallback(() => {
+      loadRecipes().then(setRecipes);
+    }, []),
+  );
 
   const loadCloudRecipes = useCallback(
     async (pageNum: number = cloudPage) => {
@@ -83,7 +94,7 @@ export default function Index() {
   useEffect(() => {
     const loadApiRecipes = async () => {
       try {
-        const data = await getApiRecipes("ayam");
+        const data = await getApiRecipes("chicken");
         setApiRecipes(data);
       } catch (err) {
         setApiError(err instanceof Error ? err.message : String(err));
@@ -209,407 +220,982 @@ export default function Index() {
     await loadCloudRecipes(nextPage);
   };
 
-  const handleSignOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
-      Alert.alert("Gagal keluar", error.message);
-    }
-  };
+  const formattedDate = new Date().toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  const featuredRecipes = apiRecipes.length > 0 ? apiRecipes.slice(0, 6) : recipes;
 
   return (
-    <ScrollView
-      contentContainerStyle={styles.container}
-      refreshControl={
-        <RefreshControl refreshing={cloudRefreshing} onRefresh={onRefreshCloud} />
-      }
-    >
-      <View style={styles.headerRow}>
-        <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Meal Prep HQ</Text>
-          <Text style={styles.subtitle}>Halo, {callsign}</Text>
-        </View>
-        <Pressable style={styles.signOutButton} onPress={handleSignOut}>
-          <Text style={styles.signOutText}>Keluar</Text>
-        </Pressable>
-      </View>
-
-      <Text style={styles.sectionTitle}>Resep Cloud Saya (Supabase)</Text>
-      <Text style={styles.helperText}>
-        Data ini disimpan per akun di Supabase dan dilindungi RLS.
-      </Text>
-      <Text style={styles.helperText}>
-        Total: {cloudTotalCount.toLocaleString("id-ID")} resep • {PAGE_SIZE} per
-        halaman
-      </Text>
-
-      <Text style={styles.label}>Nama resep cloud</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Contoh: Meal Prep Ayam Senin"
-        value={cloudName}
-        onChangeText={setCloudName}
-      />
-      <Text style={styles.label}>Waktu memasak (menit)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="15"
-        value={cloudTime}
-        onChangeText={setCloudTime}
-        keyboardType="number-pad"
-      />
-      <Pressable
-        style={[styles.primaryButton, cloudLoading && styles.buttonDisabled]}
-        onPress={handleAddCloudRecipe}
-        disabled={cloudLoading}
+      <ScrollView
+        contentContainerStyle={styles.container}
+        refreshControl={
+          <RefreshControl
+            refreshing={cloudRefreshing}
+            onRefresh={onRefreshCloud}
+            tintColor={mealPrepTheme.primary}
+          />
+        }
+        showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.primaryButtonText}>Tambah ke Cloud (INSERT)</Text>
-      </Pressable>
-
-      {cloudError !== "" && <Text style={styles.errorText}>{cloudError}</Text>}
-      {cloudLoading && cloudRecipes.length === 0 ? (
-        <ActivityIndicator size="small" color="#8b5e34" style={{ marginTop: 12 }} />
-      ) : (
-        <>
-          {cloudRecipes.map((recipe) => (
-            <View key={recipe.id} style={styles.recipeCard}>
-              <Pressable onPress={() => handleToggleCooked(recipe)}>
-                <Text style={styles.recipeName}>
-                  {recipe.is_cooked ? "✅ " : "⏳ "}
-                  {recipe.name}
-                </Text>
-              </Pressable>
-              <Text>Waktu memasak: {recipe.time} menit</Text>
-              <Text style={styles.muted}>
-                Status: {recipe.is_cooked ? "Sudah dimasak" : "Belum dimasak"} (UPDATE)
-              </Text>
-              <View style={styles.rowActions}>
-                <Pressable onPress={() => handleToggleCooked(recipe)}>
-                  <Text style={styles.detailLink}>Toggle Status</Text>
-                </Pressable>
-                <Pressable onPress={() => handleDeleteCloudRecipe(recipe.id)}>
-                  <Text style={styles.deleteLink}>Hapus (DELETE)</Text>
-                </Pressable>
-              </View>
+        <View style={styles.topBar}>
+          <View style={styles.brand}>
+            <View style={styles.brandMark}>
+              <Ionicons
+                name="restaurant"
+                size={23}
+                color={mealPrepTheme.surface}
+              />
             </View>
-          ))}
-
-          <View style={styles.paginationRow}>
-            <Pressable
-              style={[
-                styles.secondaryButton,
-                (cloudPage <= 1 || cloudLoading) && styles.buttonDisabled,
-              ]}
-              onPress={() => setCloudPage((p) => Math.max(1, p - 1))}
-              disabled={cloudPage <= 1 || cloudLoading}
-            >
-              <Text style={styles.secondaryButtonText}>← Sebelumnya</Text>
-            </Pressable>
-
-            <Text style={styles.pageInfo}>
-              Halaman {cloudPage.toLocaleString("id-ID")} dari{" "}
-              {cloudTotalPages.toLocaleString("id-ID")}
+            <View>
+              <Text style={styles.brandName}>mealprepHQ</Text>
+              <Text style={styles.brandTagline}>
+                Rencanakan menu, siapkan bekal.
+              </Text>
+            </View>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Buka profil"
+            style={styles.profileButton}
+            onPress={() => router.push("/(app)/profile")}
+          >
+            <Text style={styles.profileInitial}>
+              {callsign.trim().charAt(0).toUpperCase() || "M"}
             </Text>
+          </Pressable>
+        </View>
 
+        <Text style={styles.todayLabel}>{formattedDate}</Text>
+        <Text style={styles.greeting}>Halo, {callsign} 👋</Text>
+        <Text style={styles.greetingCaption}>
+          Siap menyiapkan menu yang lebih sehat?
+        </Text>
+
+        <View style={styles.heroCard}>
+          <View style={styles.heroDecoration} />
+          <View style={styles.heroCopy}>
+            <Text style={styles.heroEyebrow}>RENCANA MAKANMU</Text>
+            <Text style={styles.heroTitle}>
+              Menu siap, waktu memasak lebih santai.
+            </Text>
+            <Text style={styles.heroDescription}>
+              Susun menu dan jadwal meal prep langsung dari kalender.
+            </Text>
             <Pressable
-              style={[
-                styles.secondaryButton,
-                (cloudPage >= cloudTotalPages || cloudLoading) && styles.buttonDisabled,
-              ]}
-              onPress={() =>
-                setCloudPage((p) => Math.min(cloudTotalPages, p + 1))
-              }
-              disabled={cloudPage >= cloudTotalPages || cloudLoading}
+              style={styles.heroButton}
+              onPress={() => router.push("/(app)/calendar")}
             >
-              <Text style={styles.secondaryButtonText}>Berikutnya →</Text>
+              <Text style={styles.heroButtonText}>Jadwalkan meal prep</Text>
+              <Ionicons
+                name="arrow-forward"
+                size={17}
+                color={mealPrepTheme.primaryDark}
+              />
             </Pressable>
           </View>
-        </>
-      )}
+        </View>
 
-      <View style={styles.divider} />
-
-      <Text style={styles.sectionTitle}>Resep Lokal</Text>
-      <Text style={styles.label}>Nama resep</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Contoh: Nasi Goreng"
-        value={rahasia}
-        onChangeText={setNama}
-      />
-      <Pressable style={styles.primaryButton} onPress={handleSaveLocal}>
-        <Text style={styles.primaryButtonText}>Simpan Resep Lokal</Text>
-      </Pressable>
-
-      <View style={styles.listHeader}>
-        <Text style={styles.sectionTitle}>Daftar Resep Lokal ({recipes.length})</Text>
-        <Pressable
-          style={styles.secondaryButton}
-          onPress={() => setShowRecipes((current) => !current)}
-        >
-          <Text style={styles.secondaryButtonText}>
-            {showRecipes ? "Sembunyikan" : "Tampilkan"}
-          </Text>
-        </Pressable>
-      </View>
-
-      {showRecipes &&
-        recipes.map((recipe) => (
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionTitle}>Aksi cepat</Text>
+            <Text style={styles.sectionCaption}>Mulai persiapanmu dari sini</Text>
+          </View>
+        </View>
+        <View style={styles.quickActions}>
           <Pressable
-            key={recipe.id}
-            style={styles.recipeCard}
-            onPress={() =>
-              router.push({
-                pathname: "/(app)/recipe/[id]",
-                params: { id: recipe.id },
-              })
-            }
+            style={styles.quickActionCard}
+            onPress={() => router.push("/(app)/camera")}
           >
-            <Text style={styles.recipeName}>{recipe.name}</Text>
-            <Text>Waktu memasak: {recipe.time} menit</Text>
-            <Text style={styles.detailLink}>Lihat detail →</Text>
+            <View style={[styles.quickActionIcon, styles.cameraIcon]}>
+              <Ionicons
+                name="camera-outline"
+                size={23}
+                color={mealPrepTheme.primary}
+              />
+            </View>
+            <Text style={styles.quickActionTitle}>Foto makanan</Text>
+            <Text style={styles.quickActionCaption}>Foto & tambah resep</Text>
+            <Ionicons
+              name="arrow-forward"
+              size={17}
+              color={mealPrepTheme.primary}
+              style={styles.quickActionArrow}
+            />
           </Pressable>
-        ))}
+          <Pressable
+            style={styles.quickActionCard}
+            onPress={() => router.push("/(app)/calendar")}
+          >
+            <View style={[styles.quickActionIcon, styles.calendarIcon]}>
+              <Ionicons
+                name="calendar-outline"
+                size={23}
+                color={mealPrepTheme.primary}
+              />
+            </View>
+            <Text style={styles.quickActionTitle}>Jadwal masak</Text>
+            <Text style={styles.quickActionCaption}>Simpan ke kalender</Text>
+            <Ionicons
+              name="arrow-forward"
+              size={17}
+              color={mealPrepTheme.primary}
+              style={styles.quickActionArrow}
+            />
+          </Pressable>
+        </View>
 
-      <Text style={styles.sectionTitle}>Resep dari API</Text>
-      {loadingApi && <ActivityIndicator size="large" color="#8b5e34" />}
-      {apiError !== "" && <Text style={styles.errorText}>{apiError}</Text>}
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionTitle}>Pengingat & notifikasi</Text>
+            <Text style={styles.sectionCaption}>
+              Biar jadwal memasakmu tidak terlewat
+            </Text>
+          </View>
+        </View>
+        <View style={styles.quickActions}>
+          <Pressable
+            style={styles.quickActionCard}
+            onPress={() => router.push("/(app)/notifications")}
+          >
+            <View style={[styles.quickActionIcon, styles.calendarIcon]}>
+              <Ionicons
+                name="notifications-outline"
+                size={23}
+                color={mealPrepTheme.primary}
+              />
+            </View>
+            <Text style={styles.quickActionTitle}>Pengingat masakan</Text>
+            <Text style={styles.quickActionCaption}>
+              Atur jadwal harian dan timer resep
+            </Text>
+            <Ionicons
+              name="arrow-forward"
+              size={17}
+              color={mealPrepTheme.primary}
+              style={styles.quickActionArrow}
+            />
+          </Pressable>
+          <Pressable
+            style={styles.quickActionCard}
+            onPress={() => router.push("/(app)/push")}
+          >
+            <View style={[styles.quickActionIcon, styles.cameraIcon]}>
+              <Ionicons
+                name="paper-plane-outline"
+                size={22}
+                color={mealPrepTheme.primary}
+              />
+            </View>
+            <Text style={styles.quickActionTitle}>Notifikasi perangkat</Text>
+            <Text style={styles.quickActionCaption}>
+              Kelola notifikasi di perangkatmu
+            </Text>
+            <Ionicons
+              name="arrow-forward"
+              size={17}
+              color={mealPrepTheme.primary}
+              style={styles.quickActionArrow}
+            />
+          </Pressable>
+        </View>
 
-      {apiRecipes.map((recipe) => (
-        <Pressable
-          key={recipe.id}
-          style={styles.recipeCard}
-          onPress={() =>
-            router.push({
-              pathname: "/(app)/recipe/[id]",
-              params: { id: recipe.id },
-            })
-          }
-        >
-          <Text style={styles.recipeName}>{recipe.name}</Text>
-          <Text>Kategori: {recipe.category}</Text>
-        </Pressable>
-      ))}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{recipes.length}</Text>
+            <Text style={styles.statLabel}>Resep lokal</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{cloudTotalCount}</Text>
+            <Text style={styles.statLabel}>Resep tersimpan</Text>
+          </View>
+        </View>
 
-      <Pressable
-        style={styles.aboutButton}
-        onPress={() => router.push("/(app)/about")}
-      >
-        <Text style={styles.aboutButtonText}>Tentang Aplikasi</Text>
-      </Pressable>
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionTitle}>Inspirasi resep</Text>
+            <Text style={styles.sectionCaption}>
+              Pilih menu untuk melihat detailnya
+            </Text>
+          </View>
+        </View>
+        {loadingApi && (
+          <ActivityIndicator
+            size="small"
+            color={mealPrepTheme.primary}
+            style={styles.inlineLoader}
+          />
+        )}
+        {apiError !== "" && <Text style={styles.errorText}>{apiError}</Text>}
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.recipeCarousel}
+        >
+          {featuredRecipes.map((recipe) => (
+            <Pressable
+              key={recipe.id}
+              style={styles.featuredRecipeCard}
+              onPress={() =>
+                router.push({
+                  pathname: "/(app)/recipe/[id]",
+                  params: { id: recipe.id },
+                })
+              }
+            >
+              {recipe.image ? (
+                <Image
+                  source={{ uri: recipe.image }}
+                  style={styles.featuredRecipeImage}
+                />
+              ) : (
+                <View style={styles.featuredRecipePlaceholder}>
+                  <Ionicons
+                    name="restaurant-outline"
+                    size={32}
+                    color={mealPrepTheme.primary}
+                  />
+                </View>
+              )}
+              <View style={styles.featuredRecipeCopy}>
+                <Text style={styles.featuredRecipeName} numberOfLines={1}>
+                  {recipe.name}
+                </Text>
+                <Text style={styles.featuredRecipeMeta} numberOfLines={1}>
+                  {recipe.category || `${recipe.time} menit`}
+                </Text>
+              </View>
+            </Pressable>
+          ))}
+        </ScrollView>
 
-      <View style={styles.featureButtons}>
-        <Pressable
-          style={styles.featureButton}
-          onPress={() => router.push("/(app)/camera")}
-        >
-          <Text style={styles.featureButtonTitle}>Foto makanan</Text>
-          <Text style={styles.featureButtonSubtitle}>Buka kamera</Text>
-        </Pressable>
-        <Pressable
-          style={styles.featureButton}
-          onPress={() => router.push("/(app)/calendar")}
-        >
-          <Text style={styles.featureButtonTitle}>Jadwal Meal Prep</Text>
-          <Text style={styles.featureButtonSubtitle}>Tambah ke kalender</Text>
-        </Pressable>
-        <Pressable
-          style={styles.featureButton}
-          onPress={() => router.push("/(app)/local" as any)}
-        >
-          <Text style={styles.featureButtonTitle}>Notifikasi Lokal</Text>
-          <Text style={styles.featureButtonSubtitle}>Instan, terjadwal, dan batal</Text>
-        </Pressable>
-        <Pressable
-          style={styles.featureButton}
-          onPress={() => router.push("/(app)/push" as any)}
-        >
-          <Text style={styles.featureButtonTitle}>Remote Push</Text>
-          <Text style={styles.featureButtonSubtitle}>Daftar dan salin token</Text>
-        </Pressable>
-      </View>
-    </ScrollView>
-        
+        <View style={styles.sectionHeader}>
+          <View>
+            <Text style={styles.sectionTitle}>Resep lokal</Text>
+            <Text style={styles.sectionCaption}>
+              {recipes.length} resep tersimpan di perangkat
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            style={styles.textAction}
+            onPress={() => setShowLocalForm((visible) => !visible)}
+          >
+            <Ionicons
+              name={showLocalForm ? "close" : "add"}
+              size={18}
+              color={mealPrepTheme.primary}
+            />
+            <Text style={styles.textActionLabel}>
+              {showLocalForm ? "Tutup" : "Tambah"}
+            </Text>
+          </Pressable>
+        </View>
+
+        {showLocalForm && (
+          <View style={styles.formCard}>
+            <TextInput
+              style={styles.input}
+              placeholder="Contoh: Nasi Goreng"
+              placeholderTextColor={mealPrepTheme.muted}
+              value={rahasia}
+              onChangeText={setNama}
+              returnKeyType="done"
+              onSubmitEditing={handleSaveLocal}
+            />
+            <Pressable style={styles.primaryButton} onPress={handleSaveLocal}>
+              <Text style={styles.primaryButtonText}>Simpan resep</Text>
+            </Pressable>
+          </View>
+        )}
+
+        {recipes.length > 0 && (
+          <View style={styles.localRecipeList}>
+            {recipes.slice(0, showRecipes ? recipes.length : 2).map((recipe) => (
+              <Pressable
+                key={recipe.id}
+                style={styles.localRecipeCard}
+                onPress={() =>
+                  router.push({
+                    pathname: "/(app)/recipe/[id]",
+                    params: { id: recipe.id },
+                  })
+                }
+              >
+                <View style={styles.localRecipeIcon}>
+                  <Ionicons
+                    name="restaurant-outline"
+                    size={19}
+                    color={mealPrepTheme.primary}
+                  />
+                </View>
+                <View style={styles.localRecipeCopy}>
+                  <Text style={styles.localRecipeName} numberOfLines={1}>
+                    {recipe.name}
+                  </Text>
+                  <Text style={styles.localRecipeMeta} numberOfLines={1}>
+                    {recipe.category ? `${recipe.category} · ` : ""}
+                    {recipe.time} menit
+                  </Text>
+                  {recipe.description && (
+                    <Text
+                      style={styles.localRecipeDescription}
+                      numberOfLines={2}
+                    >
+                      {recipe.description}
+                    </Text>
+                  )}
+                </View>
+                <Ionicons
+                  name="chevron-forward"
+                  size={17}
+                  color={mealPrepTheme.muted}
+                />
+              </Pressable>
+            ))}
+            {recipes.length > 2 && (
+              <Pressable
+                style={styles.showMoreButton}
+                onPress={() => setShowRecipes((visible) => !visible)}
+              >
+                <Text style={styles.showMoreText}>
+                  {showRecipes ? "Tampilkan lebih sedikit" : "Lihat semua resep"}
+                </Text>
+              </Pressable>
+            )}
+          </View>
+        )}
+
+        <View style={styles.cloudSection}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityState={{ expanded: showCloudManager }}
+            style={styles.cloudSectionHeader}
+            onPress={() => setShowCloudManager((visible) => !visible)}
+          >
+            <View style={styles.cloudIcon}>
+              <Ionicons
+                name="cloud-outline"
+                size={21}
+                color={mealPrepTheme.primary}
+              />
+            </View>
+            <View style={styles.cloudHeaderCopy}>
+              <Text style={styles.cloudTitle}>Resep cloud</Text>
+              <Text style={styles.cloudCaption}>
+                Tersimpan di akun Supabase · {cloudTotalCount} resep
+              </Text>
+            </View>
+            <Ionicons
+              name={showCloudManager ? "chevron-up" : "chevron-down"}
+              size={19}
+              color={mealPrepTheme.muted}
+            />
+          </Pressable>
+
+          {showCloudManager && (
+            <View style={styles.cloudManager}>
+              <Text style={styles.cloudDescription}>
+                Tambahkan resep ke akunmu, tandai yang sudah dimasak, atau hapus
+                resep yang tidak diperlukan.
+              </Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Nama resep"
+                placeholderTextColor={mealPrepTheme.muted}
+                value={cloudName}
+                onChangeText={setCloudName}
+              />
+              <TextInput
+                style={styles.input}
+                placeholder="Waktu memasak (menit)"
+                placeholderTextColor={mealPrepTheme.muted}
+                value={cloudTime}
+                onChangeText={setCloudTime}
+                keyboardType="number-pad"
+              />
+              <Pressable
+                style={[
+                  styles.primaryButton,
+                  cloudLoading && styles.buttonDisabled,
+                ]}
+                onPress={handleAddCloudRecipe}
+                disabled={cloudLoading}
+              >
+                <Text style={styles.primaryButtonText}>
+                  {cloudLoading ? "Menyimpan..." : "Simpan ke cloud"}
+                </Text>
+              </Pressable>
+
+              {cloudError !== "" && (
+                <Text style={styles.errorText}>{cloudError}</Text>
+              )}
+              {cloudLoading && cloudRecipes.length === 0 ? (
+                <ActivityIndicator
+                  size="small"
+                  color={mealPrepTheme.primary}
+                  style={styles.inlineLoader}
+                />
+              ) : (
+                <>
+                  {cloudRecipes.map((recipe) => (
+                    <View key={recipe.id} style={styles.cloudRecipeCard}>
+                      <Pressable
+                        style={styles.cloudRecipeMain}
+                        onPress={() => handleToggleCooked(recipe)}
+                      >
+                        <Text style={styles.cloudRecipeName}>
+                          {recipe.name}
+                        </Text>
+                        <Text style={styles.cloudRecipeMeta}>
+                          {recipe.time} menit ·{" "}
+                          {recipe.is_cooked ? "Sudah dimasak" : "Belum dimasak"}
+                        </Text>
+                      </Pressable>
+                      <View style={styles.rowActions}>
+                        <Pressable
+                          style={styles.smallAction}
+                          onPress={() => handleToggleCooked(recipe)}
+                        >
+                          <Text style={styles.detailLink}>
+                            {recipe.is_cooked ? "Belum dimasak" : "Selesai"}
+                          </Text>
+                        </Pressable>
+                        <Pressable
+                          style={styles.smallAction}
+                          onPress={() => handleDeleteCloudRecipe(recipe.id)}
+                        >
+                          <Text style={styles.deleteLink}>Hapus</Text>
+                        </Pressable>
+                      </View>
+                    </View>
+                  ))}
+
+                  <View style={styles.paginationRow}>
+                    <Pressable
+                      style={[
+                        styles.paginationButton,
+                        (cloudPage <= 1 || cloudLoading) &&
+                          styles.buttonDisabled,
+                      ]}
+                      onPress={() => setCloudPage((page) => Math.max(1, page - 1))}
+                      disabled={cloudPage <= 1 || cloudLoading}
+                    >
+                      <Ionicons
+                        name="chevron-back"
+                        size={17}
+                        color={mealPrepTheme.primary}
+                      />
+                    </Pressable>
+                    <Text style={styles.pageInfo}>
+                      Halaman {cloudPage} dari {cloudTotalPages}
+                    </Text>
+                    <Pressable
+                      style={[
+                        styles.paginationButton,
+                        (cloudPage >= cloudTotalPages || cloudLoading) &&
+                          styles.buttonDisabled,
+                      ]}
+                      onPress={() =>
+                        setCloudPage((page) =>
+                          Math.min(cloudTotalPages, page + 1),
+                        )
+                      }
+                      disabled={cloudPage >= cloudTotalPages || cloudLoading}
+                    >
+                      <Ionicons
+                        name="chevron-forward"
+                        size={17}
+                        color={mealPrepTheme.primary}
+                      />
+                    </Pressable>
+                  </View>
+                </>
+              )}
+            </View>
+          )}
+        </View>
+
+        <View style={styles.footerLinks}>
+          <Pressable
+            style={styles.footerLink}
+            onPress={() => router.push("/(app)/about")}
+          >
+            <Ionicons
+              name="information-circle-outline"
+              size={19}
+              color={mealPrepTheme.muted}
+            />
+            <Text style={styles.footerLinkText}>Tentang mealprepHQ</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
-    padding: 20,
-    backgroundColor: "#fffaf0",
+    paddingHorizontal: 20,
+    paddingTop: 16,
+    paddingBottom: 36,
+    backgroundColor: mealPrepTheme.background,
   },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 16,
-    gap: 12,
-  },
-  title: {
-    fontSize: 28,
-    fontWeight: "bold",
-    color: "#704214",
-  },
-  subtitle: {
-    fontSize: 15,
-    color: "#75634f",
-    marginTop: 4,
-  },
-  helperText: {
-    fontSize: 13,
-    color: "#75634f",
-    marginBottom: 12,
-  },
-  muted: {
-    fontSize: 13,
-    color: "#75634f",
-    marginTop: 4,
-  },
-  label: {
-    fontSize: 16,
-    fontWeight: "600",
-    marginBottom: 8,
-  },
-  input: {
-    backgroundColor: "#ffffff",
-    borderWidth: 1,
-    borderColor: "#cbbba0",
-    borderRadius: 10,
-    padding: 13,
-    marginBottom: 12,
-  },
-  primaryButton: {
-    backgroundColor: "#8b5e34",
-    padding: 14,
-    borderRadius: 10,
-    alignItems: "center",
-    marginBottom: 8,
-  },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
-  primaryButtonText: {
-    color: "#ffffff",
-    fontWeight: "bold",
-  },
-  listHeader: {
+  topBar: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 20,
-    marginBottom: 12,
-    gap: 8,
+    marginBottom: 24,
   },
-  sectionTitle: {
-    fontSize: 20,
+  brand: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+  },
+  brandMark: {
+    width: 44,
+    height: 44,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 16,
+    backgroundColor: mealPrepTheme.primary,
+  },
+  brandName: {
+    color: mealPrepTheme.text,
+    fontSize: 19,
     fontWeight: "bold",
-    color: "#704214",
-    marginTop: 16,
-    marginBottom: 8,
-    flexShrink: 1,
   },
-  secondaryButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    borderRadius: 8,
-    backgroundColor: "#e8d6b8",
+  brandTagline: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+    marginTop: 2,
   },
-  secondaryButtonText: {
-    color: "#704214",
-    fontWeight: "600",
+  profileButton: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 21,
+    backgroundColor: mealPrepTheme.accent,
   },
-  recipeCard: {
-    backgroundColor: "#ffffff",
-    padding: 15,
-    borderRadius: 10,
-    marginBottom: 12,
-    borderWidth: 1,
-    borderColor: "#eadcc5",
-  },
-  recipeName: {
+  profileInitial: {
+    color: mealPrepTheme.primaryDark,
     fontSize: 17,
     fontWeight: "bold",
-    marginBottom: 5,
-    color: "#704214",
   },
-  detailLink: {
-    marginTop: 8,
-    color: "#8b5e34",
+  todayLabel: {
+    color: mealPrepTheme.primary,
+    fontSize: 13,
     fontWeight: "600",
   },
-  deleteLink: {
+  greeting: {
+    color: mealPrepTheme.text,
+    fontSize: 27,
+    fontWeight: "bold",
+    marginTop: 5,
+  },
+  greetingCaption: {
+    color: mealPrepTheme.muted,
+    fontSize: 14,
+    marginTop: 5,
+    marginBottom: 20,
+  },
+  heroCard: {
+    minHeight: 236,
+    justifyContent: "center",
+    overflow: "hidden",
+    borderRadius: 25,
+    backgroundColor: mealPrepTheme.primaryDark,
+    marginBottom: 26,
+    padding: 22,
+  },
+  heroDecoration: {
+    position: "absolute",
+    width: 185,
+    height: 185,
+    right: -72,
+    top: -70,
+    borderRadius: 100,
+    backgroundColor: mealPrepTheme.primary,
+    opacity: 0.75,
+  },
+  heroCopy: {
+    maxWidth: 300,
+  },
+  heroEyebrow: {
+    color: mealPrepTheme.accent,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1.1,
+  },
+  heroTitle: {
+    color: mealPrepTheme.surface,
+    fontSize: 24,
+    fontWeight: "bold",
+    lineHeight: 30,
+    marginTop: 10,
+  },
+  heroDescription: {
+    color: mealPrepTheme.primaryLight,
+    fontSize: 13,
+    lineHeight: 19,
     marginTop: 8,
-    color: "#b42318",
-    fontWeight: "600",
+    marginBottom: 17,
+  },
+  heroButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 8,
+    borderRadius: 20,
+    backgroundColor: mealPrepTheme.surface,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  heroButtonText: {
+    color: mealPrepTheme.primaryDark,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  sectionTitle: {
+    color: mealPrepTheme.text,
+    fontSize: 19,
+    fontWeight: "700",
+  },
+  sectionCaption: {
+    color: mealPrepTheme.muted,
+    fontSize: 12,
+    marginTop: 3,
+  },
+  sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 13,
+    flexShrink: 1,
+  },
+  quickActions: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 13,
+  },
+  quickActionCard: {
+    flex: 1,
+    minHeight: 150,
+    borderRadius: 19,
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    backgroundColor: mealPrepTheme.surface,
+    padding: 14,
+    elevation: 1,
+  },
+  quickActionIcon: {
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 14,
+    marginBottom: 15,
+  },
+  cameraIcon: {
+    backgroundColor: mealPrepTheme.primaryLight,
+  },
+  calendarIcon: {
+    backgroundColor: mealPrepTheme.primaryLight,
+  },
+  quickActionTitle: {
+    color: mealPrepTheme.text,
+    fontSize: 15,
+    fontWeight: "700",
+  },
+  quickActionCaption: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+    marginTop: 5,
+  },
+  quickActionArrow: {
+    position: "absolute",
+    right: 14,
+    bottom: 14,
+  },
+  statsRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginBottom: 25,
+  },
+  statCard: {
+    flex: 1,
+    borderRadius: 16,
+    backgroundColor: mealPrepTheme.surface,
+    padding: 15,
+  },
+  statValue: {
+    color: mealPrepTheme.primary,
+    fontSize: 22,
+    fontWeight: "bold",
+  },
+  statLabel: {
+    color: mealPrepTheme.muted,
+    fontSize: 12,
+    marginTop: 3,
+  },
+  inlineLoader: {
+    marginVertical: 12,
+  },
+  errorText: {
+    color: mealPrepTheme.danger,
+    fontSize: 13,
+    marginBottom: 10,
+  },
+  recipeCarousel: {
+    gap: 12,
+    paddingRight: 20,
+    paddingBottom: 4,
+  },
+  featuredRecipeCard: {
+    width: 195,
+    overflow: "hidden",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    backgroundColor: mealPrepTheme.surface,
+    marginBottom: 24,
+  },
+  featuredRecipeImage: {
+    width: "100%",
+    height: 122,
+    backgroundColor: mealPrepTheme.primaryLight,
+  },
+  featuredRecipePlaceholder: {
+    height: 122,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: mealPrepTheme.primaryLight,
+  },
+  featuredRecipeCopy: {
+    padding: 12,
+  },
+  featuredRecipeName: {
+    color: mealPrepTheme.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  featuredRecipeMeta: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+    marginTop: 4,
+  },
+  textAction: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    borderRadius: 16,
+    backgroundColor: mealPrepTheme.primaryLight,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  textActionLabel: {
+    color: mealPrepTheme.primary,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  formCard: {
+    borderRadius: 17,
+    backgroundColor: mealPrepTheme.surface,
+    marginBottom: 13,
+    padding: 14,
+  },
+  input: {
+    color: mealPrepTheme.text,
+    backgroundColor: mealPrepTheme.background,
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    borderRadius: 12,
+    paddingHorizontal: 13,
+    paddingVertical: 12,
+    marginBottom: 10,
+  },
+  primaryButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 13,
+    backgroundColor: mealPrepTheme.primary,
+    padding: 13,
+  },
+  primaryButtonText: {
+    color: mealPrepTheme.surface,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  buttonDisabled: {
+    opacity: 0.55,
+  },
+  localRecipeList: {
+    gap: 9,
+    marginBottom: 24,
+  },
+  localRecipeCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+    borderRadius: 15,
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    backgroundColor: mealPrepTheme.surface,
+    padding: 12,
+  },
+  localRecipeIcon: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 13,
+    backgroundColor: mealPrepTheme.primaryLight,
+  },
+  localRecipeCopy: {
+    flex: 1,
+  },
+  localRecipeName: {
+    color: mealPrepTheme.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  localRecipeMeta: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+    marginTop: 4,
+  },
+  localRecipeDescription: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+    lineHeight: 16,
+    marginTop: 5,
+  },
+  showMoreButton: {
+    alignItems: "center",
+    paddingVertical: 9,
+  },
+  showMoreText: {
+    color: mealPrepTheme.primary,
+    fontSize: 13,
+    fontWeight: "700",
+  },
+  cloudSection: {
+    overflow: "hidden",
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    backgroundColor: mealPrepTheme.surface,
+    marginBottom: 20,
+  },
+  cloudSectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 11,
+    padding: 14,
+  },
+  cloudIcon: {
+    width: 40,
+    height: 40,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 13,
+    backgroundColor: mealPrepTheme.primaryLight,
+  },
+  cloudHeaderCopy: {
+    flex: 1,
+  },
+  cloudTitle: {
+    color: mealPrepTheme.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  cloudCaption: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+    marginTop: 3,
+  },
+  cloudManager: {
+    borderTopWidth: 1,
+    borderTopColor: mealPrepTheme.border,
+    padding: 14,
+  },
+  cloudDescription: {
+    color: mealPrepTheme.muted,
+    fontSize: 12,
+    lineHeight: 18,
+    marginBottom: 13,
+  },
+  cloudRecipeCard: {
+    borderRadius: 13,
+    backgroundColor: mealPrepTheme.background,
+    marginTop: 10,
+    padding: 12,
+  },
+  cloudRecipeMain: {
+    marginBottom: 8,
+  },
+  cloudRecipeName: {
+    color: mealPrepTheme.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  cloudRecipeMeta: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+    marginTop: 4,
   },
   rowActions: {
     flexDirection: "row",
-    gap: 16,
+    gap: 14,
   },
-  errorText: {
-    color: "red",
-    marginVertical: 8,
+  smallAction: {
+    paddingVertical: 4,
   },
-  aboutButton: {
-    marginTop: 12,
-    marginBottom: 24,
-    padding: 13,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: "#8b5e34",
-    alignItems: "center",
-  },
-  aboutButtonText: {
-    color: "#704214",
-    fontWeight: "bold",
-  },
-  featureButtons: {
-    gap: 10,
-    marginBottom: 24,
-  },
-  featureButton: {
-    backgroundColor: "#f3e6d0",
-    borderRadius: 10,
-    padding: 14,
-    borderWidth: 1,
-    borderColor: "#eadcc5",
-  },
-  featureButtonTitle: {
-    color: "#704214",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  featureButtonSubtitle: {
-    color: "#75634f",
-    marginTop: 4,
-  },
-  signOutButton: {
-    backgroundColor: "#e8d6b8",
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-  },
-  signOutText: {
-    color: "#704214",
+  detailLink: {
+    color: mealPrepTheme.primary,
+    fontSize: 12,
     fontWeight: "700",
   },
-  divider: {
-    height: 1,
-    backgroundColor: "#eadcc5",
-    marginVertical: 20,
+  deleteLink: {
+    color: mealPrepTheme.danger,
+    fontSize: 12,
+    fontWeight: "700",
   },
   paginationRow: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 8,
-    marginTop: 4,
-    marginBottom: 8,
+    marginTop: 14,
+  },
+  paginationButton: {
+    width: 38,
+    height: 38,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 12,
+    backgroundColor: mealPrepTheme.primaryLight,
   },
   pageInfo: {
-    flex: 1,
-    textAlign: "center",
-    color: "#704214",
+    color: mealPrepTheme.muted,
+    fontSize: 12,
     fontWeight: "600",
-    fontSize: 13,
+  },
+  footerLinks: {
+    flexDirection: "row",
+    justifyContent: "center",
+    gap: 24,
+    paddingVertical: 8,
+  },
+  footerLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  footerLinkText: {
+    color: mealPrepTheme.muted,
+    fontSize: 12,
+    fontWeight: "600",
   },
 });
