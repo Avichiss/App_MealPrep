@@ -4,6 +4,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { AndroidImportance } from "expo-notifications";
 import { Platform } from "react-native";
+import { mealPrepTheme } from "@/constants/mealPrepTheme";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -18,10 +19,10 @@ export async function setupAndroidChannel(): Promise<void> {
   if (Platform.OS !== "android" || isRunningInExpoGo()) return;
 
   await Notifications.setNotificationChannelAsync("meal-prep-default", {
-    name: "Meal Prep Notifications",
+    name: "mealprepHQ Notifications",
     importance: AndroidImportance.MAX,
     vibrationPattern: [0, 250, 250, 250],
-    lightColor: "#8b5e34",
+    lightColor: mealPrepTheme.primary,
   });
 }
 
@@ -37,7 +38,7 @@ export async function ensurePermission(): Promise<boolean> {
 export async function sendInstantNotification(): Promise<string> {
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: "Meal Prep",
+      title: "mealprepHQ",
       body: "Notifikasi instan dari perangkat.",
       sound: true,
       data: { screen: "/(app)/camera" },
@@ -49,7 +50,7 @@ export async function sendInstantNotification(): Promise<string> {
 export async function scheduleFiveSecondNotification(): Promise<string> {
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: "Pengingat Meal Prep",
+      title: "Pengingat mealprepHQ",
       body: "Notifikasi ini dijadwalkan 5 detik dari sekarang.",
       sound: true,
       data: { screen: "/(app)/calendar" },
@@ -77,7 +78,7 @@ export async function scheduleDailyReminder(
 
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: "Waktunya Meal Prep!",
+      title: "Waktunya mealprepHQ!",
       body: "Siapkan bahan dan jadwalkan menu hari ini.",
       sound: true,
       data: { promoCode: "MEALPREP", screen: "/(app)/calendar" },
@@ -93,7 +94,7 @@ export async function scheduleDailyReminder(
 export async function scheduleMissionAlert(seconds = 30): Promise<string> {
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: "Pengingat Meal Prep!",
+      title: "Pengingat mealprepHQ!",
       body: `Pengingat akan muncul dalam ${seconds} detik.`,
       sound: true,
       data: { screen: "/(app)/camera" },
@@ -167,6 +168,7 @@ export function routeToMissionScreen(
   const screen =
     typeof data?.screen === "string" ? normalizeAppScreen(data.screen) : "/(app)";
   router.push(screen as any);
+  Notifications.clearLastNotificationResponse();
 }
 
 export async function subscribeToNotificationRouting(

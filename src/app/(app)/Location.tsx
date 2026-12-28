@@ -7,6 +7,7 @@ import {
   View,
 } from "react-native";
 import { useRouter } from "expo-router";
+import { mealPrepTheme } from "@/constants/mealPrepTheme";
 
 export default function GPS() {
   const router = useRouter();
@@ -57,7 +58,7 @@ const styles = StyleSheet.create({
         justifyContent: "center",
         alignItems: "center",
         padding: 20,
-        backgroundColor: "#fffaf0",
+        backgroundColor: mealPrepTheme.background,
     },
     label: {
         fontSize: 18,
@@ -67,7 +68,7 @@ const styles = StyleSheet.create({
     input: {
         width: "100%",
         height: 40,
-        borderColor: "#ccc",
+        borderColor: mealPrepTheme.border,
         borderWidth: 1,
         borderRadius: 5,
         paddingHorizontal: 10,
@@ -78,12 +79,12 @@ const styles = StyleSheet.create({
         marginBottom: 10,   
     },
     button: {
-        backgroundColor: "#8b5e34",
+        backgroundColor: mealPrepTheme.primary,
         padding: 10,
         borderRadius: 5,
     },
     buttonText: {
-        color: "#fff",
+        color: mealPrepTheme.surface,
         fontSize: 16,
         textAlign: "center",
     },

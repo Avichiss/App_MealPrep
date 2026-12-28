@@ -17,6 +17,7 @@ import { addRecipe, getRecipes, type Recipe } from "@/data/recipes";
 import { getApiRecipes } from "@/data/mealApi";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/context/AuthContext";
+import { mealPrepTheme } from "@/constants/mealPrepTheme";
 
 type CloudRecipe = {
   id: string;
@@ -227,7 +228,7 @@ export default function Index() {
     >
       <View style={styles.headerRow}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.title}>Meal Prep HQ</Text>
+          <Text style={styles.title}>mealprepHQ</Text>
           <Text style={styles.subtitle}>Halo, {callsign}</Text>
         </View>
         <Pressable style={styles.signOutButton} onPress={handleSignOut}>
@@ -269,7 +270,11 @@ export default function Index() {
 
       {cloudError !== "" && <Text style={styles.errorText}>{cloudError}</Text>}
       {cloudLoading && cloudRecipes.length === 0 ? (
-        <ActivityIndicator size="small" color="#8b5e34" style={{ marginTop: 12 }} />
+        <ActivityIndicator
+          size="small"
+          color={mealPrepTheme.primary}
+          style={{ marginTop: 12 }}
+        />
       ) : (
         <>
           {cloudRecipes.map((recipe) => (
@@ -373,7 +378,9 @@ export default function Index() {
         ))}
 
       <Text style={styles.sectionTitle}>Resep dari API</Text>
-      {loadingApi && <ActivityIndicator size="large" color="#8b5e34" />}
+      {loadingApi && (
+        <ActivityIndicator size="large" color={mealPrepTheme.primary} />
+      )}
       {apiError !== "" && <Text style={styles.errorText}>{apiError}</Text>}
 
       {apiRecipes.map((recipe) => (
@@ -406,7 +413,7 @@ const styles = StyleSheet.create({
   container: {
     flexGrow: 1,
     padding: 20,
-    backgroundColor: "#fffaf0",
+    backgroundColor: mealPrepTheme.background,
   },
   headerRow: {
     flexDirection: "row",
@@ -418,83 +425,83 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: "bold",
-    color: "#704214",
+    color: mealPrepTheme.primaryDark,
   },
   subtitle: {
     fontSize: 15,
-    color: "#75634f",
+    color: mealPrepTheme.muted,
     marginTop: 6,
   },
   signOutButton: {
-    backgroundColor: "#e8d6b8",
+    backgroundColor: mealPrepTheme.primaryLight,
     paddingVertical: 9,
     paddingHorizontal: 13,
     borderRadius: 9,
   },
   signOutText: {
-    color: "#704214",
+    color: mealPrepTheme.primaryDark,
     fontWeight: "600",
   },
   sectionTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    color: "#704214",
+    color: mealPrepTheme.primaryDark,
     marginTop: 12,
     marginBottom: 8,
   },
   helperText: {
-    color: "#75634f",
+    color: mealPrepTheme.muted,
     marginBottom: 6,
   },
   label: {
     fontSize: 15,
     fontWeight: "600",
-    color: "#704214",
+    color: mealPrepTheme.primaryDark,
     marginTop: 10,
     marginBottom: 6,
   },
   input: {
-    backgroundColor: "#ffffff",
+    backgroundColor: mealPrepTheme.surface,
     borderWidth: 1,
-    borderColor: "#cbbba0",
+    borderColor: mealPrepTheme.border,
     borderRadius: 10,
     padding: 12,
     marginBottom: 8,
   },
   primaryButton: {
-    backgroundColor: "#8b5e34",
+    backgroundColor: mealPrepTheme.primary,
     padding: 13,
     borderRadius: 10,
     alignItems: "center",
     marginTop: 4,
   },
   primaryButtonText: {
-    color: "#ffffff",
+    color: mealPrepTheme.surface,
     fontWeight: "bold",
   },
   buttonDisabled: {
     opacity: 0.6,
   },
   errorText: {
-    color: "#b42318",
+    color: mealPrepTheme.danger,
     marginTop: 8,
   },
   recipeCard: {
-    backgroundColor: "#ffffff",
+    backgroundColor: mealPrepTheme.surface,
     padding: 14,
     borderRadius: 10,
     marginTop: 10,
     borderWidth: 1,
-    borderColor: "#eadcc5",
+    borderColor: mealPrepTheme.border,
   },
   recipeName: {
     fontSize: 17,
     fontWeight: "bold",
-    color: "#704214",
+    color: mealPrepTheme.primaryDark,
     marginBottom: 5,
   },
   muted: {
-    color: "#75634f",
+    color: mealPrepTheme.muted,
     marginTop: 4,
   },
   rowActions: {
@@ -503,11 +510,11 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   detailLink: {
-    color: "#8b5e34",
+    color: mealPrepTheme.primary,
     fontWeight: "600",
   },
   deleteLink: {
-    color: "#b42318",
+    color: mealPrepTheme.danger,
     fontWeight: "600",
   },
   paginationRow: {
@@ -521,20 +528,20 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
     paddingHorizontal: 10,
     borderRadius: 8,
-    backgroundColor: "#e8d6b8",
+    backgroundColor: mealPrepTheme.primaryLight,
   },
   secondaryButtonText: {
-    color: "#704214",
+    color: mealPrepTheme.primaryDark,
     fontWeight: "600",
   },
   pageInfo: {
     flexShrink: 1,
     textAlign: "center",
-    color: "#75634f",
+    color: mealPrepTheme.muted,
   },
   divider: {
     height: 1,
-    backgroundColor: "#eadcc5",
+    backgroundColor: mealPrepTheme.border,
     marginVertical: 24,
   },
   listHeader: {
@@ -551,11 +558,11 @@ const styles = StyleSheet.create({
     padding: 13,
     borderRadius: 10,
     borderWidth: 1,
-    borderColor: "#8b5e34",
+    borderColor: mealPrepTheme.primary,
     alignItems: "center",
   },
   aboutButtonText: {
-    color: "#704214",
+    color: mealPrepTheme.primaryDark,
     fontWeight: "bold",
   },
 });

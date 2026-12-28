@@ -1,15 +1,18 @@
+import { mealPrepTheme } from "@/constants/mealPrepTheme";
+import { Ionicons } from "@expo/vector-icons";
+import * as Calendar from "expo-calendar/legacy";
+import { useRouter } from "expo-router";
 import { useState } from "react";
 import {
   Alert,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import * as Calendar from "expo-calendar/legacy";
-import { useRouter } from "expo-router";
 
 function getLocalDateInputValue(date: Date) {
   const year = date.getFullYear();
@@ -55,7 +58,7 @@ export default function MealCalendar() {
     if (Platform.OS === "web") {
       Alert.alert(
         "Tidak tersedia di web",
-        "Penambahan acara kalender tersedia di aplikasi Android atau iOS."
+        "Penambahan acara kalender tersedia di aplikasi Android atau iOS.",
       );
       return;
     }
@@ -71,12 +74,15 @@ export default function MealCalendar() {
     if (!startDate || !endDate) {
       Alert.alert(
         "Format tidak valid",
-        "Gunakan tanggal YYYY-MM-DD dan waktu 24 jam HH:mm."
+        "Gunakan tanggal YYYY-MM-DD dan waktu 24 jam HH:mm.",
       );
       return;
     }
     if (endDate <= startDate) {
-      Alert.alert("Waktu tidak valid", "Waktu selesai harus setelah waktu mulai.");
+      Alert.alert(
+        "Waktu tidak valid",
+        "Waktu selesai harus setelah waktu mulai.",
+      );
       return;
     }
 
@@ -86,50 +92,49 @@ export default function MealCalendar() {
       if (permission.status !== "granted") {
         Alert.alert(
           "Izin kalender diperlukan",
-          "Izinkan akses kalender di pengaturan perangkat untuk menyimpan jadwal."
+          "Izinkan akses kalender di pengaturan perangkat untuk menyimpan jadwal.",
         );
         return;
       }
 
       const availableCalendars = await Calendar.getCalendarsAsync(
-        Calendar.EntityTypes.EVENT
+        Calendar.EntityTypes.EVENT,
       );
       const writableCalendars = availableCalendars.filter(
-        (item) => item.allowsModifications
+        (item) => item.allowsModifications,
       );
 
       if (writableCalendars.length === 0) {
         throw new Error(
-          "Tidak ada kalender yang bisa ditulis. Tambahkan atau aktifkan akun kalender pada perangkat."
+          "Tidak ada kalender yang bisa ditulis. Tambahkan atau aktifkan akun kalender pada perangkat.",
         );
       }
 
       const googleCalendar = writableCalendars.find((item) =>
         `${item.source?.name ?? ""} ${item.name ?? ""} ${item.title}`
           .toLowerCase()
-          .includes("google")
+          .includes("google"),
       );
       const defaultIosCalendar =
-        Platform.OS === "ios"
-          ? await Calendar.getDefaultCalendarAsync()
-          : null;
+        Platform.OS === "ios" ? await Calendar.getDefaultCalendarAsync() : null;
       const androidSyncedCalendar =
         Platform.OS === "android"
-          ? writableCalendars.find((item) => item.isPrimary && item.isSynced) ??
-            writableCalendars.find((item) => item.isSynced)
+          ? (writableCalendars.find(
+              (item) => item.isPrimary && item.isSynced,
+            ) ?? writableCalendars.find((item) => item.isSynced))
           : null;
       const targetCalendar =
         Platform.OS === "ios"
           ? defaultIosCalendar?.allowsModifications
             ? defaultIosCalendar
             : writableCalendars[0]
-          : googleCalendar ?? androidSyncedCalendar;
+          : (googleCalendar ?? androidSyncedCalendar);
 
       if (!targetCalendar?.allowsModifications) {
         throw new Error(
           Platform.OS === "android"
             ? "Tidak ditemukan kalender Android yang tersinkron dan bisa ditulis. Tambahkan akun Google di pengaturan perangkat."
-            : "Tidak ditemukan kalender perangkat yang bisa ditulis."
+            : "Tidak ditemukan kalender perangkat yang bisa ditulis.",
         );
       }
 
@@ -143,70 +148,165 @@ export default function MealCalendar() {
 
       Alert.alert(
         "Jadwal tersimpan",
-        `“${eventTitle}” berhasil ditambahkan ke kalender ${targetCalendar.title} di perangkat.`
+        `“${eventTitle}” berhasil ditambahkan ke kalender ${targetCalendar.title} di perangkat.`,
       );
       setTitle("");
     } catch (error) {
       Alert.alert(
         "Gagal menyimpan jadwal",
-        error instanceof Error ? error.message : "Terjadi kesalahan kalender."
+        error instanceof Error ? error.message : "Terjadi kesalahan kalender.",
       );
     } finally {
       setSaving(false);
     }
   }
 
+  function setDateOffset(days: number) {
+    const targetDate = new Date();
+    targetDate.setDate(targetDate.getDate() + days);
+    setDate(getLocalDateInputValue(targetDate));
+  }
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.heading}>Jadwalkan Meal Prep</Text>
-      <Text style={styles.description}>
-        Jadwal disimpan ke kalender perangkat dan tetap tersedia setelah aplikasi
-        ditutup.
-      </Text>
+    <ScrollView
+      contentContainerStyle={styles.container}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.hero}>
+        <View style={styles.heroIcon}>
+          <Ionicons
+            name="calendar-outline"
+            size={24}
+            color={mealPrepTheme.primary}
+          />
+        </View>
+        <Text style={styles.eyebrow}>MEAL PLAN</Text>
+        <Text style={styles.heading}>Atur jadwal masakmu</Text>
+        <Text style={styles.description}>
+          Rencanakan persiapan makanan dan simpan langsung ke kalender
+          perangkat.
+        </Text>
+      </View>
+
       {Platform.OS === "web" && (
         <Text style={styles.webNotice}>
           Kalender perangkat hanya tersedia di aplikasi Android atau iOS.
         </Text>
       )}
 
-      <Text style={styles.label}>Nama kegiatan</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="Contoh: Meal prep ayam"
-        value={title}
-        onChangeText={setTitle}
-        editable={!saving}
-      />
+      <View style={styles.formCard}>
+        <Text style={styles.label}>Nama kegiatan</Text>
+        <View style={styles.inputWithIcon}>
+          <Ionicons
+            name="restaurant-outline"
+            size={19}
+            color={mealPrepTheme.muted}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="Contoh: Persiapan makan siang"
+            placeholderTextColor={mealPrepTheme.muted}
+            value={title}
+            onChangeText={setTitle}
+            editable={!saving}
+          />
+        </View>
 
-      <Text style={styles.label}>Tanggal (YYYY-MM-DD)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="2026-12-08"
-        value={date}
-        onChangeText={setDate}
-        autoCapitalize="none"
-        editable={!saving}
-      />
+        <View style={styles.labelRow}>
+          <Text style={styles.label}>Tanggal</Text>
+          <Text style={styles.formatHint}>YYYY-MM-DD</Text>
+        </View>
+        <View style={styles.inputWithIcon}>
+          <Ionicons
+            name="calendar-clear-outline"
+            size={19}
+            color={mealPrepTheme.muted}
+          />
+          <TextInput
+            style={styles.input}
+            placeholder="2026-12-21"
+            placeholderTextColor={mealPrepTheme.muted}
+            value={date}
+            onChangeText={setDate}
+            autoCapitalize="none"
+            editable={!saving}
+          />
+        </View>
+        <View style={styles.dateShortcuts}>
+          <Pressable
+            style={styles.dateShortcut}
+            onPress={() => setDateOffset(0)}
+            disabled={saving}
+          >
+            <Text style={styles.dateShortcutText}>Hari ini</Text>
+          </Pressable>
+          <Pressable
+            style={styles.dateShortcut}
+            onPress={() => setDateOffset(1)}
+            disabled={saving}
+          >
+            <Text style={styles.dateShortcutText}>Besok</Text>
+          </Pressable>
+        </View>
 
-      <Text style={styles.label}>Waktu mulai (HH:mm)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="18:00"
-        value={startTime}
-        onChangeText={setStartTime}
-        keyboardType="numbers-and-punctuation"
-        editable={!saving}
-      />
+        <View style={styles.timeRow}>
+          <View style={styles.timeField}>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>Mulai</Text>
+              <Ionicons
+                name="time-outline"
+                size={15}
+                color={mealPrepTheme.muted}
+              />
+            </View>
+            <TextInput
+              style={styles.timeInput}
+              placeholder="18:00"
+              placeholderTextColor={mealPrepTheme.muted}
+              value={startTime}
+              onChangeText={setStartTime}
+              keyboardType="numbers-and-punctuation"
+              editable={!saving}
+            />
+          </View>
+          <View style={styles.timeField}>
+            <View style={styles.labelRow}>
+              <Text style={styles.label}>Selesai</Text>
+              <Ionicons
+                name="time-outline"
+                size={15}
+                color={mealPrepTheme.muted}
+              />
+            </View>
+            <TextInput
+              style={styles.timeInput}
+              placeholder="19:00"
+              placeholderTextColor={mealPrepTheme.muted}
+              value={endTime}
+              onChangeText={setEndTime}
+              keyboardType="numbers-and-punctuation"
+              editable={!saving}
+            />
+          </View>
+        </View>
 
-      <Text style={styles.label}>Waktu selesai (HH:mm)</Text>
-      <TextInput
-        style={styles.input}
-        placeholder="19:00"
-        value={endTime}
-        onChangeText={setEndTime}
-        keyboardType="numbers-and-punctuation"
-        editable={!saving}
-      />
+        <Text style={styles.helperText}>
+          Gunakan format waktu 24 jam, misalnya 18:00.
+        </Text>
+      </View>
+
+      <View style={styles.calendarNote}>
+        <Ionicons
+          name="cloud-done-outline"
+          size={20}
+          color={mealPrepTheme.primary}
+        />
+        <Text style={styles.calendarNoteText}>
+          Jadwal tersimpan di kalender perangkat dan tetap ada setelah aplikasi
+          ditutup.
+        </Text>
+      </View>
 
       <Pressable
         style={[
@@ -216,84 +316,199 @@ export default function MealCalendar() {
         onPress={addEvent}
         disabled={saving || Platform.OS === "web"}
       >
-        <Text style={styles.primaryButtonText}>
-          {saving
-            ? "Menyimpan..."
-            : Platform.OS === "web"
-              ? "Hanya tersedia di perangkat"
-              : "Simpan ke Kalender"}
-        </Text>
+        {saving ? (
+          <Text style={styles.primaryButtonText}>Menyimpan jadwal...</Text>
+        ) : (
+          <>
+            <Ionicons name="calendar" size={19} color={mealPrepTheme.surface} />
+            <Text style={styles.primaryButtonText}>
+              {Platform.OS === "web"
+                ? "Hanya tersedia di perangkat"
+                : "Simpan ke kalender"}
+            </Text>
+          </>
+        )}
       </Pressable>
 
       <Pressable style={styles.secondaryButton} onPress={() => router.back()}>
+        <Ionicons name="arrow-back" size={17} color={mealPrepTheme.primary} />
         <Text style={styles.secondaryButtonText}>Kembali</Text>
       </Pressable>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     padding: 20,
-    backgroundColor: "#fffaf0",
+    paddingBottom: 36,
+    backgroundColor: mealPrepTheme.background,
+  },
+  hero: {
+    borderRadius: 22,
+    backgroundColor: mealPrepTheme.primaryDark,
+    marginBottom: 18,
+    padding: 20,
+  },
+  heroIcon: {
+    width: 46,
+    height: 46,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 15,
+    backgroundColor: mealPrepTheme.accent,
+    marginBottom: 14,
+  },
+  eyebrow: {
+    color: mealPrepTheme.accent,
+    fontSize: 11,
+    fontWeight: "700",
+    letterSpacing: 1,
   },
   heading: {
-    color: "#704214",
-    fontSize: 26,
+    color: mealPrepTheme.surface,
+    fontSize: 24,
     fontWeight: "bold",
-    marginBottom: 8,
+    marginTop: 6,
   },
   description: {
-    color: "#75634f",
-    fontSize: 15,
-    lineHeight: 22,
-    marginBottom: 18,
+    color: mealPrepTheme.primaryLight,
+    fontSize: 13,
+    lineHeight: 19,
+    marginTop: 7,
   },
   webNotice: {
-    color: "#704214",
-    backgroundColor: "#f3e6d0",
-    borderRadius: 8,
-    padding: 12,
+    color: mealPrepTheme.primaryDark,
+    backgroundColor: mealPrepTheme.primaryLight,
+    borderRadius: 12,
+    padding: 13,
+    marginBottom: 15,
+  },
+  formCard: {
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    borderRadius: 19,
+    backgroundColor: mealPrepTheme.surface,
+    padding: 16,
     marginBottom: 14,
+  },
+  labelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 7,
   },
   label: {
-    color: "#704214",
-    fontSize: 15,
-    fontWeight: "600",
-    marginBottom: 6,
+    color: mealPrepTheme.text,
+    fontSize: 14,
+    fontWeight: "700",
+  },
+  formatHint: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+  },
+  inputWithIcon: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 9,
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    borderRadius: 12,
+    backgroundColor: mealPrepTheme.background,
+    marginBottom: 15,
+    paddingHorizontal: 12,
   },
   input: {
-    backgroundColor: "#ffffff",
-    borderWidth: 1,
-    borderColor: "#cbbba0",
-    borderRadius: 10,
-    padding: 12,
-    marginBottom: 14,
+    flex: 1,
+    color: mealPrepTheme.text,
+    paddingVertical: 12,
     fontSize: 16,
   },
-  primaryButton: {
-    backgroundColor: "#8b5e34",
-    padding: 14,
-    borderRadius: 10,
+  dateShortcuts: {
+    flexDirection: "row",
+    gap: 8,
+    marginTop: -7,
+    marginBottom: 16,
+  },
+  dateShortcut: {
+    borderRadius: 14,
+    backgroundColor: mealPrepTheme.primaryLight,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+  },
+  dateShortcutText: {
+    color: mealPrepTheme.primary,
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  timeRow: {
+    flexDirection: "row",
+    gap: 12,
+  },
+  timeField: {
+    flex: 1,
+  },
+  timeInput: {
+    color: mealPrepTheme.text,
+    backgroundColor: mealPrepTheme.background,
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    marginBottom: 10,
+    fontSize: 16,
+  },
+  helperText: {
+    color: mealPrepTheme.muted,
+    fontSize: 11,
+    marginTop: 1,
+  },
+  calendarNote: {
+    flexDirection: "row",
     alignItems: "center",
+    gap: 10,
+    borderRadius: 14,
+    backgroundColor: mealPrepTheme.primaryLight,
+    marginBottom: 16,
+    padding: 13,
+  },
+  calendarNoteText: {
+    flex: 1,
+    color: mealPrepTheme.primaryDark,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  primaryButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: mealPrepTheme.primary,
+    padding: 14,
+    borderRadius: 14,
     marginTop: 6,
   },
   primaryButtonText: {
-    color: "#ffffff",
+    color: mealPrepTheme.surface,
     fontWeight: "bold",
-    fontSize: 16,
+    fontSize: 14,
   },
   secondaryButton: {
-    borderWidth: 1,
-    borderColor: "#8b5e34",
-    padding: 13,
-    borderRadius: 10,
+    flexDirection: "row",
     alignItems: "center",
+    justifyContent: "center",
+    gap: 7,
+    borderWidth: 1,
+    borderColor: mealPrepTheme.border,
+    backgroundColor: mealPrepTheme.surface,
+    padding: 13,
+    borderRadius: 14,
     marginTop: 10,
   },
   secondaryButtonText: {
-    color: "#704214",
+    color: mealPrepTheme.primaryDark,
     fontWeight: "bold",
   },
   disabledButton: {

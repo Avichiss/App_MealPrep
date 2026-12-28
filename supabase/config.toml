@@ -1,0 +1,4 @@
+project_id = "mealprephq"
+
+[functions.send-daily-reminders]
+verify_jwt = false

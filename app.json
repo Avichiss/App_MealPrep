@@ -1,20 +1,20 @@
 {
   "expo": {
-    "name": "MealPrepApp",
+    "name": "mealprepHQ",
     "slug": "mealpreapapp",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "projectmobile",
-    "userInterfaceStyle": "automatic",
+    "userInterfaceStyle": "light",
     "ios": {
       "icon": "./assets/expo.icon"
     },
     "android": {
-      "package": "com.tipul.og",
+      "package": "com.avichiss.mealprep",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#A51E63",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -35,7 +35,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#208AEF",
+          "backgroundColor": "#A51E63",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 76
         }
@@ -44,21 +44,21 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Izinkan Meal Prep menggunakan kamera untuk memotret makanan.",
-          "microphonePermission": "Izin mikrofon tidak digunakan oleh Meal Prep.",
+          "cameraPermission": "Izinkan mealprepHQ menggunakan kamera untuk memotret makanan dan membuat resep.",
+          "microphonePermission": "Izin mikrofon tidak digunakan oleh mealprepHQ.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-calendar",
         {
-          "calendarPermission": "Izinkan Meal Prep menambahkan jadwal ke kalender perangkat."
+          "calendarPermission": "Izinkan mealprepHQ menambahkan jadwal ke kalender perangkat."
         }
       ],
       [
         "expo-notifications",
         {
-          "color": "#8b5e34"
+          "color": "#A51E63"
         }
       ],
       "expo-image",
@@ -76,9 +76,9 @@
         }
       },
       "eas": {
-        "projectId": "3c7c014f-7201-4270-8488-4519841798b9"
+        "projectId": "7c9bf6f2-f4a6-40c8-a470-d2cd7a6b4613"
       }
     },
-    "owner": "lativul"
+    "owner": "avichiss"
   }
 }
